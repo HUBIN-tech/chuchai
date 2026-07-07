@@ -1,0 +1,16 @@
+[2026-07-02 16:13:11.836] Custom Bot 探针启动，监听 ws://0.0.0.0:3100
+[2026-07-02 16:13:11.838] 等待 OpenClaw / Custom Bot 通道连入…（Ctrl+C 停止）
+======================================================================
+[2026-07-02 16:13:27.298] 新连接 from=('127.0.0.1', 52004) path=''
+[2026-07-02 16:13:27.299] 握手 Headers: {"host": "localhost:3100", "upgrade": "websocket", "connection": "Upgrade", "sec-websocket-key": "Xi2UD9hCsNzf69NZc415Jg==", "sec-websocket-version": "13", "sec-websocket-extensions": "permessage-deflate; client_max_window_bits", "user-agent": "Python/3.11 websockets/16.0"}
+======================================================================
+[2026-07-02 16:13:27.301] << 收到文本帧 (123 字符):
+{
+  "type": "req",
+  "id": "t1",
+  "method": "message.incoming",
+  "params": {
+    "text": "探针自测",
+    "from": "weixin"
+  }
+}

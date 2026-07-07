@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>出差助理 · 管理后端</title>
+  <link rel="stylesheet" href="/admin/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">✈ 出差助理</span>
+      <span class="version">v1.1 管理后端</span>
+    </div>
+    <div class="topbar-right">
+      <label class="token-label">
+        管理员Token：
+        <input type="password" id="adminToken" placeholder="输入 Bearer Token" />
+      </label>
+      <button id="saveTokenBtn" class="btn btn-primary">保存</button>
+      <span id="connStatus" class="conn-status">未连接</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav>
+        <a href="#accounts" class="nav-item active" data-tab="accounts">👥 账户管理</a>
+        <a href="#bookings" class="nav-item" data-tab="bookings">📋 订单信息</a>
+        <a href="#approvals" class="nav-item" data-tab="approvals">📝 审批申报</a>
+        <a href="#logs" class="nav-item" data-tab="logs">📜 系统日志</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <!-- 账户管理 -->
+      <section id="accounts" class="tab-pane active">
+        <div class="page-header">
+          <h2>账户管理</h2>
+          <div class="actions">
+            <input type="text" id="accFilter" placeholder="按 user_id 过滤" />
+            <select id="accStatusFilter">
+              <option value="">全部状态</option>
+              <option value="1">启用</option>
+              <option value="0">禁用</option>
+              <option value="-1">已删除</option>
+            </select>
+            <button class="btn" onclick="loadAccounts()">刷新</button>
+            <button class="btn btn-primary" onclick="openAccountModal()">+ 新增账户</button>
+          </div>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>微信用户ID</th>
+                <th>美团企业ID</th>
+                <th>状态</th>
+                <th>最后活跃</th>
+                <th>创建时间</th>
+                <th width="280">操作</th>
+              </tr>
+            </thead>
+            <tbody id="accountTbody">
+              <tr><td colspan="6" class="empty">请输入管理员Token后点击刷新</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <span id="accTotal">共 0 条</span>
+            <button class="btn btn-sm" onclick="changeAccPage(-1)">上一页</button>
+            <span id="accPage">第 1 页</span>
+            <button class="btn btn-sm" onclick="changeAccPage(1)">下一页</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 订单信息 -->
+      <section id="bookings" class="tab-pane">
+        <div class="page-header">
+          <h2>订单信息查看</h2>
+          <div class="actions">
+            <input type="text" id="bkUserFilter" placeholder="按 user_id 过滤" />
+            <select id="bkTypeFilter">
+              <option value="">全部类型</option>
+              <option value="flight">机票</option>
+              <option value="hotel">酒店</option>
+              <option value="train">火车票</option>
+              <option value="ticket">门票</option>
+              <option value="cruise">邮轮</option>
+              <option value="holiday">度假</option>
+            </select>
+            <select id="bkStatusFilter">
+              <option value="">全部状态</option>
+              <option value="pending">待处理</option>
+              <option value="confirmed">已确认</option>
+              <option value="cancelled">已取消</option>
+              <option value="completed">已完成</option>
+            </select>
+            <button class="btn" onclick="loadBookings()">刷新</button>
+          </div>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>用户</th>
+                <th>类型</th>
+                <th>订单号</th>
+                <th>订单状态</th>
+                <th>金额</th>
+                <th>支付状态</th>
+                <th>创建时间</th>
+                <th width="160">操作</th>
+              </tr>
+            </thead>
+            <tbody id="bookingTbody">
+              <tr><td colspan="9" class="empty">请输入管理员Token后点击刷新</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <span id="bkTotal">共 0 条</span>
+            <button class="btn btn-sm" onclick="changeBkPage(-1)">上一页</button>
+            <span id="bkPage">第 1 页</span>
+            <button class="btn btn-sm" onclick="changeBkPage(1)">下一页</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 审批申报 -->
+      <section id="approvals" class="tab-pane">
+        <div class="page-header">
+          <h2>审批申报</h2>
+          <div class="actions">
+            <select id="apStatusFilter">
+              <option value="">全部状态</option>
+              <option value="pending">待审批</option>
+              <option value="approved">已通过</option>
+              <option value="rejected">已驳回</option>
+              <option value="cancelled">已撤销</option>
+            </select>
+            <input type="text" id="apUserFilter" placeholder="按 user_id 过滤" />
+            <button class="btn" onclick="loadApprovals()">刷新</button>
+            <button class="btn btn-primary" onclick="openApprovalModal()">+ 提交申请</button>
+          </div>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>申请人</th>
+                <th>目的地</th>
+                <th>出差日期</th>
+                <th>预估费用</th>
+                <th>审批人</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th width="240">操作</th>
+              </tr>
+            </thead>
+            <tbody id="approvalTbody">
+              <tr><td colspan="9" class="empty">请输入管理员Token后点击刷新</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <span id="apTotal">共 0 条</span>
+            <button class="btn btn-sm" onclick="changeApPage(-1)">上一页</button>
+            <span id="apPage">第 1 页</span>
+            <button class="btn btn-sm" onclick="changeApPage(1)">下一页</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 系统日志 -->
+      <section id="logs" class="tab-pane">
+        <div class="page-header">
+          <h2>系统日志</h2>
+          <div class="actions">
+            <select id="logLevelFilter">
+              <option value="">全部级别</option>
+              <option value="DEBUG">DEBUG</option>
+              <option value="INFO">INFO</option>
+              <option value="WARNING">WARNING</option>
+              <option value="ERROR">ERROR</option>
+            </select>
+            <input type="text" id="logKeyword" placeholder="关键词过滤" />
+            <select id="logLimit">
+              <option value="100">最近 100 条</option>
+              <option value="200" selected>最近 200 条</option>
+              <option value="500">最近 500 条</option>
+              <option value="1000">最近 1000 条</option>
+            </select>
+            <button class="btn" onclick="loadLogs()">刷新</button>
+          </div>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th width="170">时间</th>
+                <th width="90">级别</th>
+                <th width="220">来源</th>
+                <th>消息</th>
+              </tr>
+            </thead>
+            <tbody id="logTbody">
+              <tr><td colspan="4" class="empty">请输入管理员Token后点击刷新</td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <span id="logTotal">共 0 条</span>
+            <span id="logFile" class="log-file"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 新增账户弹窗 -->
+  <div id="accountModal" class="modal">
+    <div class="modal-content">
+      <h3>新增账户</h3>
+      <form id="accountForm" onsubmit="submitAccount(event)">
+        <div class="form-row">
+          <label>微信用户ID *</label>
+          <input type="text" name="user_id" required maxlength="50" />
+        </div>
+        <div class="form-row">
+          <label>美团企业ID</label>
+          <input type="text" name="enterprise_id" maxlength="64" placeholder="留空则用 .env 全局默认" />
+        </div>
+        <div class="form-row">
+          <label>美团 accessKey</label>
+          <input type="text" name="access_key" minlength="8" placeholder="留空则用 .env 全局默认" />
+        </div>
+        <div class="form-row">
+          <label>美团 secretKey</label>
+          <input type="text" name="secret_key" minlength="8" placeholder="留空则用 .env 全局默认" />
+        </div>
+        <div class="form-row">
+          <label>用户偏好(JSON)</label>
+          <textarea name="preferences" rows="3" placeholder='{"airline":"国航","seat_class":"economy"}'></textarea>
+        </div>
+        <div class="form-row checkbox">
+          <label><input type="checkbox" name="verify_key" checked /> 创建时验证 API Key 有效性</label>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" onclick="closeModal('accountModal')">取消</button>
+          <button type="submit" class="btn btn-primary">提交</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 提交申请弹窗 -->
+  <div id="approvalModal" class="modal">
+    <div class="modal-content">
+      <h3>提交出差申请</h3>
+      <form id="approvalForm" onsubmit="submitApproval(event)">
+        <div class="form-row">
+          <label>微信用户ID *</label>
+          <input type="text" name="user_id" required />
+        </div>
+        <div class="form-row">
+          <label>申请人姓名 *</label>
+          <input type="text" name="applicant_name" required />
+        </div>
+        <div class="form-row">
+          <label>出差类型</label>
+          <select name="trip_type">
+            <option value="business">商务出差</option>
+            <option value="training">培训学习</option>
+            <option value="visit">客户拜访</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>目的地 *</label>
+          <input type="text" name="destination" required />
+        </div>
+        <div class="form-row form-row-2">
+          <div>
+            <label>开始日期 *</label>
+            <input type="date" name="start_date" required />
+          </div>
+          <div>
+            <label>结束日期 *</label>
+            <input type="date" name="end_date" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>预估费用(元)</label>
+          <input type="number" name="estimated_cost" min="0" step="0.01" />
+        </div>
+        <div class="form-row">
+          <label>审批人</label>
+          <input type="text" name="approver" />
+        </div>
+        <div class="form-row">
+          <label>出差事由 *</label>
+          <textarea name="reason" rows="3" required></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" onclick="closeModal('approvalModal')">取消</button>
+          <button type="submit" class="btn btn-primary">提交</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 审批操作弹窗 -->
+  <div id="decisionModal" class="modal">
+    <div class="modal-content">
+      <h3 id="decisionTitle">审批操作</h3>
+      <form id="decisionForm" onsubmit="submitDecision(event)">
+        <input type="hidden" name="record_id" />
+        <input type="hidden" name="action" />
+        <div class="form-row">
+          <label>审批人 *</label>
+          <input type="text" name="approver" required />
+        </div>
+        <div class="form-row">
+          <label>审批意见</label>
+          <textarea name="comment" rows="3"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" onclick="closeModal('decisionModal')">取消</button>
+          <button type="submit" class="btn btn-primary">确认</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 详情查看弹窗 -->
+  <div id="detailModal" class="modal">
+    <div class="modal-content modal-wide">
+      <h3 id="detailTitle">详情</h3>
+      <pre id="detailContent" class="detail-pre"></pre>
+      <div class="form-actions">
+        <button type="button" class="btn" onclick="closeModal('detailModal')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/admin/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+version: "3.9"
+
+services:
+  # ─── MySQL 数据库 ───────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: business_trip_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: business_trip
+      MYSQL_USER: ${MYSQL_USER:-trip_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-trip_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-time-zone=+08:00
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ─── FastAPI 应用 ────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: business_trip_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # 数据库（容器内通过服务名访问）
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-trip_user}:${MYSQL_PASSWORD:-trip_password}@db:3306/business_trip?charset=utf8mb4
+      # 加密密钥（生产时通过 .env 文件或 Secrets 注入）
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+      # Claude API
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-3-5-sonnet-20241022}
+      # cc2wechat
+      CC2WECHAT_BASE_URL: ${CC2WECHAT_BASE_URL}
+      CC2WECHAT_API_TOKEN: ${CC2WECHAT_API_TOKEN}
+      # 日志
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FILE: /app/logs/app.log
+    ports:
+      - "8000:8000"
+    volumes:
+      - app_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health').raise_for_status()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ─── Alembic 迁移（一次性任务，migrate 后自动退出）─────────────
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: business_trip_migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-trip_user}:${MYSQL_PASSWORD:-trip_password}@db:3306/business_trip?charset=utf8mb4
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-placeholder}
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+volumes:
+  mysql_data:
+  app_logs:
